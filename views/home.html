@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="i18n-title" content="homeTitle" />
+    <title>الرئيسية - نظام تذاكر الدعم</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/translations.js"></script>
+    <script src="/language-switcher.js"></script>
+    <script src="/banner-cache-bust.js"></script>
+    <style>
+      .steps {
+        list-style: none;
+        counter-reset: step-counter;
+      }
+      .steps li {
+        counter-increment: step-counter;
+        margin-bottom: 20px;
+        padding-right: 50px;
+        position: relative;
+        line-height: 1.6;
+        color: #555;
+      }
+      .steps li::before {
+        content: counter(step-counter);
+        position: absolute;
+        right: 0;
+        top: 0;
+        background: #000;
+        color: white;
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+      }
+      .intro {
+        color: #666;
+        margin-bottom: 30px;
+        font-size: 16px;
+        line-height: 1.6;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>نظام تذاكر الدعم</h1>
+        <div class="user-info">
+          <div id="language-switcher" class="language-switcher">
+            <a href="#" class="lang-btn lang-btn-ar">AR</a>
+            <a href="#" class="lang-btn lang-btn-en">EN</a>
+          </div>
+          <span id="username" data-i18n="user"></span>
+          <form method="POST" action="/logout" style="display: inline">
+            <button type="submit" class="logout-btn" data-i18n="logout">تسجيل الخروج</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="container">
+      <div class="nav">
+        <button class="nav-btn active" onclick="window.location.href='/'">
+          <span data-i18n="home">الرئيسية</span>
+        </button>
+        <button class="nav-btn" onclick="window.location.href='/tickets'">
+          <span data-i18n="myTickets">تذاكري</span>
+        </button>
+      </div>
+      <div class="content">
+        <h2 data-i18n="welcomeTitle">مرحباً بك في نظام تذاكر الدعم</h2>
+        <p class="intro" data-i18n="welcomeIntro">
+          يتيح لك هذا النظام إرسال تذاكر الدعم لأي مشاكل تواجهها. سيقوم فريقنا بمراجعة طلباتك والرد عليها في أقرب وقت ممكن.
+        </p>
+        <h3 data-i18n="howToTitle">كيفية إرسال تذكرة:</h3>
+        <ol class="steps">
+          <li data-i18n="step1">انقر على "تذاكري" في القائمة أعلاه</li>
+          <li data-i18n="step2">
+            املأ نموذج إرسال التذكرة بالعنوان والوصف
+          </li>
+          <li data-i18n="step3">انقر على "إرسال التذكرة" لإنشاء طلبك</li>
+          <li data-i18n="step4">
+            تتبع حالة تذكرتك: قيد الانتظار، قيد المعالجة، تم الحل، أو ملغاة
+          </li>
+          <li data-i18n="step5">
+            عرض التذاكر المحلولة وأي ملاحظات من المدير أو أسباب الإلغاء
+          </li>
+        </ol>
+      </div>
+    </div>
+    <div class="contact-info">
+      <strong>For contact:</strong>
+      <div>Number: <a href="tel:+966550867831">+966550867831</a></div>
+      <div>Email: <a href="mailto:Sami.Saad1233@gmail.com">Sami.Saad1233@gmail.com</a></div>
+    </div>
+    <script>
+      // Username will be set by translation system
+    </script>
+  </body>
+</html>
+

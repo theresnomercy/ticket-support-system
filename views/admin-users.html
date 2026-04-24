@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>لوحة التحكم - إدارة المستخدمين</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/translations.js"></script>
+    <script src="/language-switcher.js"></script>
+    <script src="/banner-cache-bust.js"></script>
+    <style>
+      .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      .user-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+      }
+      .user-table th {
+        background: #f5f5f5;
+        padding: 12px;
+        text-align: right;
+        font-weight: 600;
+        color: #333;
+        border-bottom: 2px solid #e0e0e0;
+      }
+      .user-table td {
+        padding: 12px;
+        border-bottom: 1px solid #e0e0e0;
+      }
+      .user-table tr:hover {
+        background: #f9f9f9;
+      }
+      .btn-edit {
+        background: #fff;
+        color: #000;
+        border: 2px solid #000;
+      }
+      .btn-edit:hover {
+        background: #000;
+        color: #fff;
+      }
+      .btn-delete {
+        background: #000;
+        color: #fff;
+        border: 2px solid #000;
+      }
+      .btn-delete:hover {
+        background: #333;
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>لوحة التحكم - نظام تذاكر الدعم</h1>
+        <div class="user-info">
+          <div id="language-switcher" class="language-switcher">
+            <a href="#" class="lang-btn lang-btn-ar">AR</a>
+            <a href="#" class="lang-btn lang-btn-en">EN</a>
+          </div>
+          <span data-i18n="admin">المدير</span>
+          <form method="POST" action="/logout" style="display: inline">
+            <button type="submit" class="logout-btn" data-i18n="logout">تسجيل الخروج</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="container">
+      <div class="nav">
+        <button
+          class="nav-btn active"
+          onclick="window.location.href='/admin/users'"
+        >
+          <span data-i18n="userManagement">إدارة المستخدمين</span>
+        </button>
+        <button class="nav-btn" onclick="window.location.href='/admin/tickets'">
+          <span data-i18n="ticketManagement">إدارة التذاكر</span>
+        </button>
+      </div>
+
+      <div class="content">
+        <h2 data-i18n="createUser">إنشاء مستخدم جديد</h2>
+        <div class="error" id="createError"></div>
+        <div class="success" id="createSuccess"></div>
+        <form id="createUserForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="username" data-i18n="usernameLabel">اسم المستخدم *</label>
+              <input type="text" id="username" name="username" required />
+            </div>
+            <div class="form-group">
+              <label for="password" data-i18n="passwordLabel">كلمة المرور *</label>
+              <input
+                type="password"
+                id="password"
+                name="password"
+                required
+                minlength="6"
+              />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="role" data-i18n="role">الدور *</label>
+              <select id="role" name="role" required>
+                <option value="USER" data-i18n="roleUser">مستخدم</option>
+                <option value="ADMIN" data-i18n="roleAdmin">مدير</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="submit-btn" data-i18n="createUser">إنشاء مستخدم</button>
+        </form>
+      </div>
+
+      <div class="content">
+        <h2 data-i18n="allUsers">جميع المستخدمين</h2>
+        <div class="error" id="listError"></div>
+        <table class="user-table">
+          <thead>
+            <tr>
+              <th data-i18n="id">المعرف</th>
+              <th data-i18n="usernameLabel">اسم المستخدم</th>
+              <th data-i18n="role">الدور</th>
+              <th data-i18n="status">الحالة</th>
+              <th data-i18n="actions">الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="userTableBody">
+            <tr>
+              <td colspan="5" class="empty-state" data-i18n="loadingUsers">جاري التحميل...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="editModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 data-i18n="edit">تعديل المستخدم</h3>
+        </div>
+        <div class="error" id="editError"></div>
+        <div class="form-group">
+          <label for="editUsername" data-i18n="usernameLabel">اسم المستخدم</label>
+          <input type="text" id="editUsername" required />
+        </div>
+        <div class="form-group">
+          <label for="editPassword" data-i18n="newPassword"
+            >كلمة المرور الجديدة (اتركها فارغة للاحتفاظ بالحالية)</label
+          >
+          <input type="password" id="editPassword" minlength="6" />
+        </div>
+        <div class="form-group">
+          <label for="editRole" data-i18n="role">الدور</label>
+          <select id="editRole" required>
+            <option value="USER" data-i18n="roleUser">مستخدم</option>
+            <option value="ADMIN" data-i18n="roleAdmin">مدير</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editStatus" data-i18n="status">الحالة</label>
+          <select id="editStatus" required>
+            <option value="ACTIVE" data-i18n="active">نشط</option>
+            <option value="DISABLED" data-i18n="disabled">معطل</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-secondary" onclick="closeEditModal()" data-i18n="cancel">
+            إلغاء
+          </button>
+          <button class="btn-primary" onclick="confirmEdit()" data-i18n="save">
+            حفظ التغييرات
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let currentEditUserId = null;
+
+      function getRoleTranslation(role) {
+        if (!window.i18n) return role;
+        return role === 'USER' 
+          ? window.i18n.getTranslation('roleUser')
+          : window.i18n.getTranslation('roleAdmin');
+      }
+
+      function getStatusTranslation(status) {
+        if (!window.i18n) return status;
+        return status === 'ACTIVE'
+          ? window.i18n.getTranslation('active')
+          : window.i18n.getTranslation('disabled');
+      }
+
+      async function loadUsers() {
+        try {
+          const response = await fetch("/admin/api/users");
+          const users = await response.json();
+          renderUsers(users);
+        } catch (error) {
+          console.error("Error loading users:", error);
+          const errorMsg = window.i18n ? window.i18n.getTranslation('userError') : 'خطأ في تحميل المستخدمين';
+          document.getElementById("userTableBody").innerHTML =
+            `<tr><td colspan="5" class="empty-state">${errorMsg}</td></tr>`;
+        }
+      }
+
+      function renderUsers(users) {
+        const tbody = document.getElementById("userTableBody");
+        const editText = window.i18n ? window.i18n.getTranslation('edit') : 'تعديل';
+        const deleteText = window.i18n ? window.i18n.getTranslation('delete') : 'حذف';
+        const noUsersText = window.i18n ? window.i18n.getTranslation('noUsers') : 'لا يوجد مستخدمون';
+        
+        if (users.length === 0) {
+          tbody.innerHTML =
+            `<tr><td colspan="5" class="empty-state">${noUsersText}</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = users
+          .map(
+            (user) => `
+                <tr>
+                    <td>${user.id}</td>
+                    <td>${escapeHtml(user.username)}</td>
+                    <td><span class="badge badge-${user.role}">${
+              getRoleTranslation(user.role)
+            }</span></td>
+                    <td><span class="badge badge-${user.status}">${
+              getStatusTranslation(user.status)
+            }</span></td>
+                    <td>
+                        <button class="action-btn btn-edit" onclick="openEditModal(${
+                          user.id
+                        })">${editText}</button>
+                        <button class="action-btn btn-delete" onclick="deleteUser(${
+                          user.id
+                        })">${deleteText}</button>
+                    </td>
+                </tr>
+            `
+          )
+          .join("");
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      document
+        .getElementById("createUserForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const errorDiv = document.getElementById("createError");
+          const successDiv = document.getElementById("createSuccess");
+          errorDiv.classList.remove("show");
+          successDiv.classList.remove("show");
+
+          const formData = {
+            username: document.getElementById("username").value,
+            password: document.getElementById("password").value,
+            role: document.getElementById("role").value,
+          };
+
+          try {
+            const response = await fetch("/admin/api/users", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(formData),
+            });
+
+            if (response.ok) {
+              const successMsg = window.i18n ? window.i18n.getTranslation('userCreated') : 'تم إنشاء المستخدم بنجاح!';
+              successDiv.textContent = successMsg;
+              successDiv.classList.add("show");
+              document.getElementById("createUserForm").reset();
+              loadUsers();
+            } else {
+              const data = await response.json();
+              const errorMsg = window.i18n ? window.i18n.getTranslation('userError') : 'خطأ في إنشاء المستخدم';
+              errorDiv.textContent = data.error || errorMsg;
+              errorDiv.classList.add("show");
+            }
+          } catch (error) {
+            const errorMsg = window.i18n ? window.i18n.getTranslation('userError') : 'خطأ في إنشاء المستخدم';
+            errorDiv.textContent = errorMsg;
+            errorDiv.classList.add("show");
+          }
+        });
+
+      async function openEditModal(userId) {
+        try {
+          const response = await fetch("/admin/api/users");
+          const users = await response.json();
+          const user = users.find((u) => u.id === userId);
+
+          if (!user) {
+            showListError("المستخدم غير موجود");
+            return;
+          }
+
+          currentEditUserId = userId;
+          document.getElementById("editUsername").value = user.username;
+          document.getElementById("editPassword").value = "";
+          document.getElementById("editRole").value = user.role;
+          document.getElementById("editStatus").value = user.status;
+          document.getElementById("editError").classList.remove("show");
+          document.getElementById("editModal").classList.add("show");
+        } catch (error) {
+          showListError("خطأ في تحميل بيانات المستخدم");
+        }
+      }
+
+      function closeEditModal() {
+        document.getElementById("editModal").classList.remove("show");
+        currentEditUserId = null;
+      }
+
+      async function confirmEdit() {
+        const errorDiv = document.getElementById("editError");
+        errorDiv.classList.remove("show");
+
+        const updates = {
+          username: document.getElementById("editUsername").value,
+          role: document.getElementById("editRole").value,
+          status: document.getElementById("editStatus").value,
+        };
+
+        const password = document.getElementById("editPassword").value;
+        if (password) {
+          updates.password = password;
+        }
+
+        try {
+          const response = await fetch(
+            `/admin/api/users/${currentEditUserId}`,
+            {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(updates),
+            }
+          );
+
+          if (response.ok) {
+            closeEditModal();
+            loadUsers();
+          } else {
+            const data = await response.json();
+            const errorMsg = window.i18n ? window.i18n.getTranslation('userError') : 'خطأ في تحديث المستخدم';
+            errorDiv.textContent = data.error || errorMsg;
+            errorDiv.classList.add("show");
+          }
+        } catch (error) {
+          const errorMsg = window.i18n ? window.i18n.getTranslation('userError') : 'خطأ في تحديث المستخدم';
+          errorDiv.textContent = errorMsg;
+          errorDiv.classList.add("show");
+        }
+      }
+
+      async function deleteUser(userId) {
+        const confirmMsg = window.i18n ? window.i18n.getTranslation('deleteConfirm') : 'هل أنت متأكد من حذف هذا المستخدم؟';
+        if (!confirm(confirmMsg)) {
+          return;
+        }
+
+        try {
+          const response = await fetch(`/admin/api/users/${userId}`, {
+            method: "DELETE",
+          });
+
+          if (response.ok) {
+            loadUsers();
+          } else {
+            const data = await response.json();
+            const errorMsg = window.i18n ? window.i18n.getTranslation('userError') : 'خطأ في حذف المستخدم';
+            showListError(data.error || errorMsg);
+          }
+        } catch (error) {
+          const errorMsg = window.i18n ? window.i18n.getTranslation('userError') : 'خطأ في حذف المستخدم';
+          showListError(errorMsg);
+        }
+      }
+
+      function showListError(message) {
+        const errorDiv = document.getElementById("listError");
+        errorDiv.textContent = message;
+        errorDiv.classList.add("show");
+        setTimeout(() => errorDiv.classList.remove("show"), 5000);
+      }
+
+      document.getElementById("editModal").addEventListener("click", (e) => {
+        if (e.target.id === "editModal") closeEditModal();
+      });
+
+      // Reload users when language changes
+      document.addEventListener('languageChanged', function() {
+        loadUsers();
+        // Re-translate modal options
+        const roleSelect = document.getElementById("editRole");
+        const statusSelect = document.getElementById("editStatus");
+        if (roleSelect) {
+          Array.from(roleSelect.options).forEach(option => {
+            const key = option.getAttribute('data-i18n');
+            if (key && window.i18n) {
+              option.textContent = window.i18n.getTranslation(key);
+            }
+          });
+        }
+        if (statusSelect) {
+          Array.from(statusSelect.options).forEach(option => {
+            const key = option.getAttribute('data-i18n');
+            if (key && window.i18n) {
+              option.textContent = window.i18n.getTranslation(key);
+            }
+          });
+        }
+      });
+
+      loadUsers();
+    </script>
+    <div class="contact-info">
+      <strong>For contact:</strong>
+      <div>Number: <a href="tel:+966550867831">+966550867831</a></div>
+      <div>Email: <a href="mailto:Sami.Saad1233@gmail.com">Sami.Saad1233@gmail.com</a></div>
+    </div>
+  </body>
+</html>

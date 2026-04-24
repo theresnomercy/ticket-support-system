@@ -1,0 +1,96 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "password": "admin123",
+      "role": "ADMIN",
+      "status": "ACTIVE"
+    },
+    {
+      "id": 2,
+      "username": "Rumeysa",
+      "password": "r12345",
+      "role": "USER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": 3,
+      "username": "Ziyad",
+      "password": "Aa12345",
+      "role": "USER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": 4,
+      "username": "Ali",
+      "password": "Aa12345",
+      "role": "USER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": 5,
+      "username": "Manal",
+      "password": "Mm12345",
+      "role": "USER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": 6,
+      "username": "Bader",
+      "password": "Bb12345",
+      "role": "USER",
+      "status": "ACTIVE"
+    }
+  ],
+  "tickets": [
+    {
+      "id": 1,
+      "title": "I need help",
+      "description": "I need workers in EMR",
+      "status": "RESOLVED",
+      "adminNote": "We gonna send you workers in 3 days, please be patient.",
+      "rejectionReason": null,
+      "createdById": 2,
+      "createdAt": "2025-12-16T19:48:01.343Z",
+      "updatedAt": "2025-12-16T19:51:21.618Z"
+    },
+    {
+      "id": 2,
+      "title": "Manal",
+      "description": "I need workers right now in EMR department",
+      "status": "CANCELED",
+      "adminNote": null,
+      "rejectionReason": "Sorry , contact us through the number.",
+      "createdById": 5,
+      "createdAt": "2025-12-18T17:39:09.987Z",
+      "updatedAt": "2025-12-18T17:40:30.905Z"
+    },
+    {
+      "id": 3,
+      "title": "Bader need help in EMR",
+      "description": "I need some workers to come here right now.",
+      "status": "CANCELED",
+      "adminNote": null,
+      "rejectionReason": "We do not have workers at the moment, you need to work 3 working days until we send them to you.",
+      "createdById": 6,
+      "createdAt": "2025-12-21T14:59:36.781Z",
+      "updatedAt": "2025-12-21T15:00:25.588Z"
+    },
+    {
+      "id": 4,
+      "title": "I need workers",
+      "description": "I need workers on the EMR department right now.",
+      "status": "RESOLVED",
+      "adminNote": "We will send you workers in less than hour , please contact with us with the phone number in case you needed something else!",
+      "rejectionReason": null,
+      "createdById": 2,
+      "createdAt": "2025-12-21T21:14:48.960Z",
+      "updatedAt": "2025-12-21T21:16:37.007Z"
+    }
+  ],
+  "nextIds": {
+    "user": 6,
+    "ticket": 5
+  }
+}

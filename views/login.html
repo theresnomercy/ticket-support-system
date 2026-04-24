@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تسجيل الدخول - نظام تذاكر الدعم</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/translations.js"></script>
+    <script src="/language-switcher.js"></script>
+    <script src="/banner-cache-bust.js"></script>
+    <style>
+      body {
+        background: #000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .login-container {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        padding: 40px;
+        width: 100%;
+        max-width: 400px;
+      }
+      .login-container h1 {
+        color: #333;
+        margin-bottom: 10px;
+        text-align: center;
+      }
+      .subtitle {
+        color: #666;
+        text-align: center;
+        margin-bottom: 30px;
+        font-size: 14px;
+      }
+      #loginForm button {
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="login-container">
+      <div style="text-align: right; margin-bottom: 15px;">
+        <div id="language-switcher" class="language-switcher" style="display: inline-flex;">
+          <a href="#" class="lang-btn lang-btn-ar">AR</a>
+          <a href="#" class="lang-btn lang-btn-en">EN</a>
+        </div>
+      </div>
+      <h1 data-i18n="loginTitle">نظام تذاكر الدعم</h1>
+      <p class="subtitle" data-i18n="loginSubtitle">يرجى تسجيل الدخول للمتابعة</p>
+      <div class="error" id="error"></div>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="username" data-i18n="username">اسم المستخدم</label>
+          <input type="text" id="username" name="username" required autofocus />
+        </div>
+        <div class="form-group">
+          <label for="password" data-i18n="password">كلمة المرور</label>
+          <input type="password" id="password" name="password" required />
+        </div>
+        <button type="submit" class="submit-btn" data-i18n="loginButton">تسجيل الدخول</button>
+      </form>
+    </div>
+    <script>
+      document
+        .getElementById("loginForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const errorDiv = document.getElementById("error");
+          errorDiv.classList.remove("show");
+
+          const formData = new FormData(e.target);
+          const response = await fetch("/login", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: new URLSearchParams(formData),
+          });
+
+          if (response.ok) {
+            window.location.href = "/";
+          } else {
+            const text = await response.text();
+            // Try to translate error messages
+            const errorMsg = window.i18n ? window.i18n.getTranslation('loginError') : text;
+            errorDiv.textContent = text || errorMsg;
+            errorDiv.classList.add("show");
+          }
+        });
+    </script>
+    <div class="contact-info">
+      <strong>For contact:</strong>
+      <div>Number: <a href="tel:+966550867831">+966550867831</a></div>
+      <div>Email: <a href="mailto:Sami.Saad1233@gmail.com">Sami.Saad1233@gmail.com</a></div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>لوحة التحكم - إدارة التذاكر</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/translations.js"></script>
+    <script src="/language-switcher.js"></script>
+    <script src="/banner-cache-bust.js"></script>
+    <style>
+      .ticket-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+      }
+      .ticket-table th {
+        background: #f5f5f5;
+        padding: 12px;
+        text-align: right;
+        font-weight: 600;
+        color: #333;
+        border-bottom: 2px solid #e0e0e0;
+      }
+      .ticket-table td {
+        padding: 12px;
+        border-bottom: 1px solid #e0e0e0;
+      }
+      .ticket-table tr:hover {
+        background: #f9f9f9;
+      }
+      .ticket-title-cell {
+        max-width: 300px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .ticket-description-cell {
+        max-width: 400px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .btn-update {
+        background: #000;
+        color: #fff;
+        border: 2px solid #000;
+      }
+      .btn-update:hover {
+        background: #333;
+        color: #fff;
+      }
+      .filter-section {
+        margin-bottom: 20px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      body[dir="rtl"] .filter-section {
+        flex-direction: row-reverse;
+      }
+      .filter-section select {
+        width: auto;
+        min-width: 200px;
+      }
+      .details-grid {
+        display: grid;
+        grid-template-columns: 140px 1fr;
+        gap: 10px 15px;
+      }
+      .details-label {
+        font-weight: 600;
+        color: #333;
+      }
+      .details-value {
+        color: #444;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .detail-section {
+        margin-top: 12px;
+        padding-top: 8px;
+        border-top: 1px solid #eee;
+      }
+      .btn-details {
+        background: #fff;
+        color: #000;
+        border: 2px solid #000;
+      }
+      .btn-details:hover {
+        background: #f5f5f5;
+      }
+      .btn-delete {
+        background: #dc3545;
+        color: #fff;
+        border: 2px solid #dc3545;
+      }
+      .btn-delete:hover {
+        background: #c82333;
+        border-color: #c82333;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <h1>لوحة التحكم - نظام تذاكر الدعم</h1>
+        <div class="user-info">
+          <div id="language-switcher" class="language-switcher">
+            <a href="#" class="lang-btn lang-btn-ar">AR</a>
+            <a href="#" class="lang-btn lang-btn-en">EN</a>
+          </div>
+          <span data-i18n="admin">المدير</span>
+          <form method="POST" action="/logout" style="display: inline">
+            <button type="submit" class="logout-btn" data-i18n="logout">تسجيل الخروج</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="container">
+      <div class="nav">
+        <button
+          class="nav-btn"
+          onclick="window.location.href='/admin/users'"
+        >
+          <span data-i18n="userManagement">إدارة المستخدمين</span>
+        </button>
+        <button
+          class="nav-btn active"
+          onclick="window.location.href='/admin/tickets'"
+        >
+          <span data-i18n="ticketManagement">إدارة التذاكر</span>
+        </button>
+      </div>
+
+      <div class="content">
+        <h2 data-i18n="allTickets">جميع التذاكر</h2>
+        <div class="error" id="listError"></div>
+        <div class="success" id="listSuccess"></div>
+        <div class="filter-section">
+          <label for="statusFilter" data-i18n="filterByStatus">تصفية حسب الحالة:</label>
+          <select id="statusFilter" onchange="filterTickets()">
+            <option value="ALL" data-i18n="all">الكل</option>
+            <option value="IN_PROGRESS" data-i18n="statusInProgress">قيد المعالجة</option>
+            <option value="RESOLVED" data-i18n="statusResolved">تم الحل</option>
+            <option value="CANCELED" data-i18n="statusCanceled">ملغاة</option>
+          </select>
+        </div>
+        <table class="ticket-table">
+          <thead>
+            <tr>
+              <th data-i18n="ticketId">المعرف</th>
+              <th data-i18n="ticketTitle">العنوان</th>
+              <th data-i18n="ticketDescription">الوصف</th>
+              <th data-i18n="createdBy">المستخدم</th>
+              <th data-i18n="status">الحالة</th>
+              <th data-i18n="createdAt">تاريخ الإنشاء</th>
+              <th data-i18n="actions">الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="ticketTableBody">
+            <tr>
+              <td colspan="7" class="empty-state" data-i18n="loadingTickets">جاري التحميل...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="detailsModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 data-i18n="ticketDetails">تفاصيل التذكرة</h3>
+        </div>
+        <div class="details-grid">
+          <div class="details-label" data-i18n="ticketId">المعرف</div>
+          <div class="details-value" id="detailId"></div>
+
+          <div class="details-label" data-i18n="ticketTitle">العنوان</div>
+          <div class="details-value" id="detailTitle"></div>
+
+          <div class="details-label" data-i18n="ticketDescription">الوصف</div>
+          <div class="details-value" id="detailDescription"></div>
+
+          <div class="details-label" data-i18n="createdBy">المستخدم</div>
+          <div class="details-value" id="detailUser"></div>
+
+          <div class="details-label" data-i18n="status">الحالة</div>
+          <div class="details-value" id="detailStatus"></div>
+
+          <div class="details-label" data-i18n="createdAt">تاريخ الإنشاء</div>
+          <div class="details-value" id="detailCreatedAt"></div>
+
+          <div class="details-label" data-i18n="updated">تم التحديث</div>
+          <div class="details-value" id="detailUpdatedAt"></div>
+        </div>
+
+        <div class="detail-section">
+          <div class="details-label" data-i18n="adminNote">ملاحظة المدير</div>
+          <div class="details-value" id="detailAdminNote">—</div>
+        </div>
+        <div class="detail-section">
+          <div class="details-label" data-i18n="rejectionReason">سبب الرفض</div>
+          <div class="details-value" id="detailRejectionReason">—</div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-primary" onclick="closeDetailsModal()" data-i18n="close">
+            إغلاق
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="updateModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 data-i18n="updateTicket">تحديث التذكرة</h3>
+        </div>
+        <div class="error" id="updateError"></div>
+        <div class="form-group">
+          <label for="updateStatus" data-i18n="status">الحالة *</label>
+          <select id="updateStatus" required>
+            <option value="IN_PROGRESS" data-i18n="statusInProgress">قيد المعالجة</option>
+            <option value="RESOLVED" data-i18n="statusResolved">تم الحل</option>
+            <option value="CANCELED" data-i18n="statusCanceled">ملغاة</option>
+          </select>
+        </div>
+        <div class="form-group" id="adminNoteGroup">
+          <label for="updateAdminNote" data-i18n="adminNoteLabel">ملاحظة المدير</label>
+          <textarea
+            id="updateAdminNote"
+            data-i18n-placeholder="adminNotePlaceholder"
+            placeholder="أضف ملاحظة عند حل التذكرة"
+            minlength="3"
+            maxlength="1000"
+          ></textarea>
+        </div>
+        <div class="form-group" id="rejectionReasonGroup" style="display: none">
+          <label for="updateRejectionReason" data-i18n="rejectionReasonLabel">سبب الرفض *</label>
+          <textarea
+            id="updateRejectionReason"
+            data-i18n-placeholder="rejectionReasonPlaceholder"
+            placeholder="يجب إدخال سبب الرفض (الحد الأدنى 3 أحرف)"
+            minlength="3"
+            maxlength="1000"
+          ></textarea>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-secondary" onclick="closeUpdateModal()" data-i18n="cancel">
+            إلغاء
+          </button>
+          <button class="btn-primary" onclick="confirmUpdate()" data-i18n="save">
+            حفظ التغييرات
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let currentUpdateTicketId = null;
+      let allTickets = [];
+
+      function getStatusTranslation(status) {
+        if (!window.i18n) return status;
+        const statusMap = {
+          'IN_PROGRESS': 'statusInProgress',
+          'RESOLVED': 'statusResolved',
+          'CANCELED': 'statusCanceled',
+          'PENDING': 'statusPending'
+        };
+        const key = statusMap[status] || status;
+        return window.i18n.getTranslation(key);
+      }
+
+      function getLocale() {
+        const lang = window.i18n ? window.i18n.currentLang() : 'ar';
+        return lang === 'ar' ? 'ar-SA' : 'en-US';
+      }
+
+      async function loadTickets() {
+        try {
+          const response = await fetch("/admin/api/tickets");
+          allTickets = await response.json();
+          filterTickets();
+        } catch (error) {
+          console.error("Error loading tickets:", error);
+          const errorMsg = window.i18n ? window.i18n.getTranslation('ticketErrorLoad') : 'خطأ في تحميل التذاكر';
+          document.getElementById("ticketTableBody").innerHTML =
+            `<tr><td colspan="7" class="empty-state">${errorMsg}</td></tr>`;
+        }
+      }
+
+      function filterTickets() {
+        const filterValue = document.getElementById("statusFilter").value;
+        const filteredTickets =
+          filterValue === "ALL"
+            ? allTickets
+            : allTickets.filter((t) => t.status === filterValue);
+        renderTickets(filteredTickets);
+      }
+
+      function renderTickets(tickets) {
+        const tbody = document.getElementById("ticketTableBody");
+        const locale = getLocale();
+        const updateText = window.i18n ? window.i18n.getTranslation('update') : 'تحديث';
+        const detailsText = window.i18n ? window.i18n.getTranslation('showDetails') : 'عرض التفاصيل';
+        const deleteText = window.i18n ? window.i18n.getTranslation('delete') : 'حذف';
+        const unknownText = window.i18n ? window.i18n.getTranslation('unknown') : 'غير معروف';
+        const noTicketsText = window.i18n ? window.i18n.getTranslation('noTicketsFound') : 'لا توجد تذاكر';
+        
+        if (tickets.length === 0) {
+          tbody.innerHTML =
+            `<tr><td colspan="7" class="empty-state">${noTicketsText}</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = tickets
+          .map(
+            (ticket) => `
+                <tr>
+                    <td>${ticket.id}</td>
+                    <td class="ticket-title-cell" title="${escapeHtml(
+                      ticket.title
+                    )}">${escapeHtml(ticket.title)}</td>
+                    <td class="ticket-description-cell" title="${escapeHtml(
+                      ticket.description
+                    )}">${escapeHtml(ticket.description)}</td>
+                    <td>${escapeHtml(
+                      ticket.createdByUsername || unknownText
+                    )}</td>
+                    <td><span class="badge badge-${ticket.status}">${
+              getStatusTranslation(ticket.status) || ticket.status
+            }</span></td>
+                    <td>${new Date(ticket.createdAt).toLocaleString(locale)}</td>
+                    <td>
+                        <button class="action-btn btn-details" onclick="openDetailsModal(${
+                          ticket.id
+                        })">${detailsText}</button>
+                        <button class="action-btn btn-update" onclick="openUpdateModal(${
+                          ticket.id
+                        })">${updateText}</button>
+                        <button class="action-btn btn-delete" onclick="deleteTicket(${
+                          ticket.id
+                        })">${deleteText}</button>
+                    </td>
+                </tr>
+            `
+          )
+          .join("");
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      async function openUpdateModal(ticketId) {
+        try {
+          const ticket = allTickets.find((t) => t.id === ticketId);
+
+          if (!ticket) {
+            const errorMsg = window.i18n ? window.i18n.getTranslation('ticketNotFound') : 'التذكرة غير موجودة';
+            showListError(errorMsg);
+            return;
+          }
+
+          currentUpdateTicketId = ticketId;
+          document.getElementById("updateStatus").value = ticket.status;
+          document.getElementById("updateAdminNote").value =
+            ticket.adminNote || "";
+          document.getElementById("updateRejectionReason").value =
+            ticket.rejectionReason || "";
+          document.getElementById("updateError").classList.remove("show");
+
+          updateModalFields();
+          document.getElementById("updateModal").classList.add("show");
+        } catch (error) {
+          const errorMsg = window.i18n ? window.i18n.getTranslation('ticketErrorLoad') : 'خطأ في تحميل بيانات التذكرة';
+          showListError(errorMsg);
+        }
+      }
+
+      function openDetailsModal(ticketId) {
+        const ticket = allTickets.find((t) => t.id === ticketId);
+        if (!ticket) {
+          const errorMsg = window.i18n ? window.i18n.getTranslation('ticketNotFound') : 'التذكرة غير موجودة';
+          showListError(errorMsg);
+          return;
+        }
+
+        const locale = getLocale();
+        const unknownText = window.i18n ? window.i18n.getTranslation('unknown') : 'غير معروف';
+        const statusText = getStatusTranslation(ticket.status) || ticket.status;
+
+        document.getElementById("detailId").textContent = ticket.id;
+        document.getElementById("detailTitle").textContent = ticket.title;
+        document.getElementById("detailDescription").textContent = ticket.description;
+        document.getElementById("detailUser").textContent = ticket.createdByUsername || unknownText;
+        document.getElementById("detailStatus").textContent = statusText;
+        document.getElementById("detailCreatedAt").textContent = new Date(ticket.createdAt).toLocaleString(locale);
+        document.getElementById("detailUpdatedAt").textContent = new Date(ticket.updatedAt).toLocaleString(locale);
+        document.getElementById("detailAdminNote").textContent = ticket.adminNote ? ticket.adminNote : '—';
+        document.getElementById("detailRejectionReason").textContent = ticket.rejectionReason ? ticket.rejectionReason : '—';
+
+        document.getElementById("detailsModal").classList.add("show");
+      }
+
+      function closeDetailsModal() {
+        document.getElementById("detailsModal").classList.remove("show");
+      }
+
+      function updateModalFields() {
+        const status = document.getElementById("updateStatus").value;
+        const adminNoteGroup = document.getElementById("adminNoteGroup");
+        const rejectionReasonGroup = document.getElementById(
+          "rejectionReasonGroup"
+        );
+
+        if (status === "RESOLVED") {
+          adminNoteGroup.style.display = "block";
+          rejectionReasonGroup.style.display = "none";
+          document.getElementById("updateRejectionReason").required = false;
+        } else if (status === "CANCELED") {
+          adminNoteGroup.style.display = "none";
+          rejectionReasonGroup.style.display = "block";
+          document.getElementById("updateRejectionReason").required = true;
+        } else {
+          adminNoteGroup.style.display = "none";
+          rejectionReasonGroup.style.display = "none";
+          document.getElementById("updateRejectionReason").required = false;
+        }
+      }
+
+      document
+        .getElementById("updateStatus")
+        .addEventListener("change", updateModalFields);
+
+      function closeUpdateModal() {
+        document.getElementById("updateModal").classList.remove("show");
+        currentUpdateTicketId = null;
+        document.getElementById("updateError").classList.remove("show");
+      }
+
+      async function confirmUpdate() {
+        const errorDiv = document.getElementById("updateError");
+        errorDiv.classList.remove("show");
+
+        const status = document.getElementById("updateStatus").value;
+        const adminNote = document.getElementById("updateAdminNote").value;
+        const rejectionReason = document.getElementById(
+          "updateRejectionReason"
+        ).value;
+
+        if (status === "CANCELED" && (!rejectionReason || rejectionReason.trim().length < 3)) {
+          const errorMsg = window.i18n ? window.i18n.getTranslation('rejectionRequired') : 'سبب الرفض مطلوب (الحد الأدنى 3 أحرف)';
+          errorDiv.textContent = errorMsg;
+          errorDiv.classList.add("show");
+          return;
+        }
+
+        const updateData = {
+          status: status,
+        };
+
+        if (status === "RESOLVED" && adminNote.trim()) {
+          updateData.adminNote = adminNote.trim();
+        }
+
+        if (status === "CANCELED") {
+          updateData.rejectionReason = rejectionReason.trim();
+        }
+
+        try {
+          const response = await fetch(
+            `/admin/api/tickets/${currentUpdateTicketId}/status`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(updateData),
+            }
+          );
+
+          if (response.ok) {
+            closeUpdateModal();
+            const successMsg = window.i18n ? window.i18n.getTranslation('ticketUpdated') : 'تم تحديث التذكرة بنجاح!';
+            showListSuccess(successMsg);
+            loadTickets();
+          } else {
+            const data = await response.json();
+            const errorMsg = window.i18n ? window.i18n.getTranslation('ticketError') : 'خطأ في تحديث التذكرة';
+            errorDiv.textContent = data.error || errorMsg;
+            errorDiv.classList.add("show");
+          }
+        } catch (error) {
+          const errorMsg = window.i18n ? window.i18n.getTranslation('ticketError') : 'خطأ في تحديث التذكرة';
+          errorDiv.textContent = errorMsg;
+          errorDiv.classList.add("show");
+        }
+      }
+
+      function showListError(message) {
+        const errorDiv = document.getElementById("listError");
+        errorDiv.textContent = message;
+        errorDiv.classList.add("show");
+        setTimeout(() => errorDiv.classList.remove("show"), 5000);
+      }
+
+      function showListSuccess(message) {
+        const successDiv = document.getElementById("listSuccess");
+        successDiv.textContent = message;
+        successDiv.classList.add("show");
+        setTimeout(() => successDiv.classList.remove("show"), 5000);
+      }
+
+      async function deleteTicket(ticketId) {
+        const confirmMsg = window.i18n ? window.i18n.getTranslation('deleteTicketConfirm') : 'هل أنت متأكد من حذف هذه التذكرة؟ سيتم حذفها نهائياً من النظام.';
+        if (!confirm(confirmMsg)) {
+          return;
+        }
+
+        try {
+          const response = await fetch(`/admin/api/tickets/${ticketId}`, {
+            method: "DELETE",
+          });
+
+          if (response.ok) {
+            const successMsg = window.i18n ? window.i18n.getTranslation('ticketDeleted') : 'تم حذف التذكرة بنجاح!';
+            showListSuccess(successMsg);
+            loadTickets();
+          } else {
+            const data = await response.json();
+            const errorMsg = window.i18n ? window.i18n.getTranslation('ticketError') : 'خطأ في حذف التذكرة';
+            showListError(data.error || errorMsg);
+          }
+        } catch (error) {
+          const errorMsg = window.i18n ? window.i18n.getTranslation('ticketError') : 'خطأ في حذف التذكرة';
+          showListError(errorMsg);
+        }
+      }
+
+      document.getElementById("updateModal").addEventListener("click", (e) => {
+        if (e.target.id === "updateModal") closeUpdateModal();
+      });
+      document.getElementById("detailsModal").addEventListener("click", (e) => {
+        if (e.target.id === "detailsModal") closeDetailsModal();
+      });
+
+      // Reload tickets when language changes
+      document.addEventListener('languageChanged', function() {
+        loadTickets();
+        // Re-translate modal options
+        const statusSelect = document.getElementById("updateStatus");
+        if (statusSelect) {
+          Array.from(statusSelect.options).forEach(option => {
+            const key = option.getAttribute('data-i18n');
+            if (key && window.i18n) {
+              option.textContent = window.i18n.getTranslation(key);
+            }
+          });
+        }
+        // Re-translate filter dropdown
+        const filterSelect = document.getElementById("statusFilter");
+        if (filterSelect) {
+          Array.from(filterSelect.options).forEach(option => {
+            const key = option.getAttribute('data-i18n');
+            if (key && window.i18n) {
+              option.textContent = window.i18n.getTranslation(key);
+            }
+          });
+        }
+      });
+
+      loadTickets();
+    </script>
+    <div class="contact-info">
+      <strong>For contact:</strong>
+      <div>Number: <a href="tel:+966550867831">+966550867831</a></div>
+      <div>Email: <a href="mailto:Sami.Saad1233@gmail.com">Sami.Saad1233@gmail.com</a></div>
+    </div>
+  </body>
+</html>
+
